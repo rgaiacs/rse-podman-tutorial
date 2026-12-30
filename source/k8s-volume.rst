@@ -5,9 +5,7 @@ Containers might need access to persistent data (for example configuration files
 
 - `ConfigMapVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#configmapvolumesource-v1-core>`_
 - `EmptyDirVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#emptydirvolumesource-v1-core>`_
-- `EphemeralVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#ephemeralvolumesource-v1-core>`_
 - `HostPathVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#hostpathvolumesource-v1-core>`_
-- `NFSVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#nfsvolumesource-v1-core>`_
 - `PersistentVolumeClaimVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#persistentvolumeclaimvolumesource-v1-core>`_
 - `SecretVolumeSource <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#secretvolumesource-v1-core>`_
 
@@ -16,20 +14,12 @@ Configuration Files
 
 This files are **read only**. ``SecretVolumeSource`` must be used for sensitive information, for example passwords, and are detailed in :doc:`k8s-secret`. ``ConfigMapVolumeSource`` is the preferable option for non-sensitive information. ``HostPathVolumeSource`` is also an option for non-sensitive information but can cause problems due file permissions differences with host.
 
-.. TIP::
+Example with ``ConfigMapVolumeSource``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-    ``HostPathVolumeSource`` is a great option during development.
+.. note::
 
-Example with HostPathVolumeSource
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. WARNING::
-
-    Podman is not able to access files in a `WSL`_ machine, for example ``\\wsl.localhost\Ubuntu\home\user\file``. This feature was requested in Podman's GitHub project issue `17986 <https://github.com/containers/podman/issues/17986>`_ and `21813 <https://github.com/containers/podman/issues/21813>`_.
-
-.. ATTENTION::
-
-    This example does **NOT** work out of the box because the host machines must have the directory to be bind to the container.
+    The ``ConfigMap`` manifest file is bundle with the ``Pod`` manifest file.
 
 Given the following Kubernetes manifest file
 
@@ -56,12 +46,24 @@ that is expected to return ::
         </body>
     </html>
 
-Example with ConfigMapVolumeSource
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example with ``HostPathVolumeSource``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. IMPORTANT::
+..  tip::
 
-    The ``ConfigMap`` manifest file is bundle with the ``Pod`` manifest file.
+    ``HostPathVolumeSource`` is a great option during development.
+
+..  important::
+
+    If `Security-Enhanced Linux (SELinux) <https://en.wikipedia.org/wiki/Security-Enhanced_Linux>`_ is enabled, the pod requires the ``securityContext`` to be configured with a `PodSecurityContext <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#podsecuritycontext-v1-core> object`_.
+
+..  error::
+
+    Podman is not able to access files in a `WSL`_ machine, for example ``\\wsl.localhost\Ubuntu\home\user\file``. This feature was requested in Podman's GitHub project issue `17986 <https://github.com/containers/podman/issues/17986>`_ and `21813 <https://github.com/containers/podman/issues/21813>`_.
+
+.. error::
+
+    This example does **NOT** work out of the box because the host machines must have the directory to be bind to the container.
 
 Given the following Kubernetes manifest file
 
@@ -88,25 +90,68 @@ that is expected to return ::
         </body>
     </html>
 
+
 State Files
 -----------
 
 This files are, generaly, write by the container. ``PersistentVolumeClaimVolumeSource`` is the preferable option here. ``HostPathVolumeSource`` is also an option but can cause problems due file permissions differences with host.
 
-Example with HostPathVolumeSource
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Example with ``PersistentVolumeClaimVolumeSource``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. WARNING::
+Given the following Kubernetes manifest file
+
+.. literalinclude:: examples/postgresql-pvc/play.yml
+   :language: yaml
+   :caption: play.yml
+
+running ::
+
+    podman kube play play.yml
+
+creates a pod named ``postgresql`` with a container named ``db`` running the image ``docker.io/library/postgres:17.4-alpine3.21`` with a volume mounted.
+
+Example with ``EmptyDirVolumeSource``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..  important::
+
+    ``EmptyDirVolumeSource`` is design for temporary work. When the pod is deleted, the ``EmptyDirVolumeSource`` is also deleted.
+
+Given the following Kubernetes manifest file
+
+.. literalinclude:: examples/postgresql-empty-dir/play.yml
+   :language: yaml
+   :caption: play.yml
+
+running ::
+
+    podman kube play play.yml
+
+creates a pod named ``postgresql`` with a container named ``db`` running the image ``docker.io/library/postgres:17.4-alpine3.21`` with a volume mounted.
+
+Example with ``HostPathVolumeSource``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+..  tip::
+
+    ``HostPathVolumeSource`` is a great option during development.
+
+..  important::
+
+    If `Security-Enhanced Linux (SELinux) <https://en.wikipedia.org/wiki/Security-Enhanced_Linux>`_ is enabled, the pod requires the ``securityContext`` to be configured with a `PodSecurityContext <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.32/#podsecuritycontext-v1-core> object`_.
+
+..  error::
 
     Podman is not able to access files in a `WSL`_ machine, for example ``\\wsl.localhost\Ubuntu\home\user\file``. This feature was requested in Podman's GitHub project issue `17986 <https://github.com/containers/podman/issues/17986>`_ and `21813 <https://github.com/containers/podman/issues/21813>`_.
 
-.. ATTENTION::
+.. error::
 
     This example does **NOT** work out of the box because the host machines must have the directory to be bind to the container.
 
 Given the following Kubernetes manifest file
 
-.. literalinclude:: examples/postgresql0/play.yml
+.. literalinclude:: examples/postgresql-host-path/play.yml
    :language: yaml
    :caption: play.yml
 
@@ -116,17 +161,3 @@ running ::
 
 creates a pod named ``postgresql`` with a container named ``db`` running the image ``docker.io/library/postgres:17.4-alpine3.21`` with a volume mounted.
 
-Example with PersistentVolumeClaimVolumeSource
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Given the following Kubernetes manifest file
-
-.. literalinclude:: examples/postgresql1/play.yml
-   :language: yaml
-   :caption: play.yml
-
-running ::
-
-    podman kube play play.yml
-
-creates a pod named ``postgresql`` with a container named ``db`` running the image ``docker.io/library/postgres:17.4-alpine3.21`` with a volume mounted.
